@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Construyendo la Paz - Libro Digital Interactivo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #1e40af;
+            --primary-light: #dbeafe;
+            --secondary: #059669;
+            --secondary-light: #d1fae5;
+            --accent: #7c3aed;
+            --neutral-50: #fafafa;
+            --neutral-100: #f5f5f5;
+            --neutral-200: #e5e5e5;
+            --neutral-600: #525252;
+            --neutral-800: #262626;
+            --neutral-900: #171717;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            overflow-x: hidden;
+        }
+        
+        /* Removed serif font and updated all headings to use sans-serif */
+        .heading-font {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .book-container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .page {
+            min-height: 100vh;
+            padding: 3rem 2rem 8rem 2rem; /* Added bottom padding to prevent button overlap */
+            display: none;
+            opacity: 0;
+            transform: translateX(50px);
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .page.active {
+            display: block;
+            opacity: 1;
+            transform: translateX(0);
+        }
+        
+        .page-number {
+            position: absolute;
+            bottom: 2rem;
+            right: 2rem;
+            color: #64748b;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+        
+        .navigation {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 50px;
+            padding: 1rem 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            z-index: 100;
+            max-width: 90vw; /* Added max-width to prevent overflow on mobile */
+        }
+        
+        .nav-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1.2rem;
+        }
+        
+        .nav-btn:hover {
+            background: var(--secondary);
+            transform: scale(1.1);
+        }
+        
+        .nav-btn:disabled {
+            background: #cbd5e1;
+            cursor: not-allowed;
+            transform: scale(1);
+        }
+        
+        .progress-bar {
+            height: 4px;
+            background: #e2e8f0;
+            border-radius: 2px;
+            overflow: hidden;
+            flex: 1;
+            margin: 0 1rem;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            border-radius: 2px;
+            transition: width 0.6s ease;
+        }
+        
+        .chapter-indicator {
+            font-size: 0.75rem;
+            color: #64748b;
+            font-weight: 500;
+        }
+        
+        .interactive-element {
+            background: linear-gradient(135deg, #f1f5f9, #e2e8f0);
+            border-radius: 15px;
+            padding: 2rem;
+            margin: 2rem 0;
+            border-left: 4px solid var(--primary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .interactive-element:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+        }
+        
+        .quote-box {
+            background: linear-gradient(135deg, var(--primary-light), var(--secondary-light));
+            border-radius: 20px;
+            padding: 2rem;
+            margin: 2rem 0;
+            position: relative;
+            font-style: italic;
+            font-size: 1.1rem;
+            line-height: 1.7;
+        }
+        
+        /* Updated quote box to use sans-serif font */
+        .quote-box::before {
+            content: '"';
+            font-size: 4rem;
+            color: var(--primary);
+            position: absolute;
+            top: -10px;
+            left: 20px;
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .highlight-text {
+            background: linear-gradient(120deg, transparent 0%, var(--secondary-light) 0%, var(--secondary-light) 100%, transparent 100%);
+            padding: 0.2rem 0.5rem;
+            border-radius: 5px;
+            font-weight: 500;
+        }
+        
+        .floating-icon {
+            position: absolute;
+            font-size: 2rem;
+            opacity: 0.1;
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+        
+        .violence-card {
+            background: white;
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin: 1rem 0;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            border-left: 4px solid;
+            transition: all 0.3s ease;
+        }
+        
+        .violence-card:hover {
+            transform: translateX(10px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+        
+        .violence-direct { border-left-color: #ef4444; }
+        .violence-structural { border-left-color: #f97316; }
+        .violence-cultural { border-left-color: #8b5cf6; }
+        
+        .fade-in-up {
+            animation: fadeInUp 0.8s ease forwards;
+        }
+        
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Updated page titles to use sans-serif font */
+        .page-title {
+            font-family: 'Inter', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 2rem;
+            text-align: left;
+            line-height: 1.2;
+        }
+
+        /* Updated cover title to use sans-serif font */
+        .cover-title {
+            font-family: 'Inter', sans-serif;
+            font-size: 4rem;
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 2rem;
+            text-align: center;
+            line-height: 1.1;
+        }
+
+        @media (max-width: 768px) {
+            .cover-title {
+                font-size: 3rem;
+            }
+            .page-title {
+                font-size: 2rem;
+            }
+            /* Added mobile-specific navigation adjustments */
+            .navigation {
+                bottom: 1rem;
+                padding: 0.75rem 1.5rem;
+                gap: 0.75rem;
+            }
+            
+            .nav-btn {
+                width: 45px;
+                height: 45px;
+                font-size: 1.1rem;
+            }
+            
+            .page {
+                padding: 2rem 1.5rem 7rem 1.5rem; /* Adjusted mobile padding */
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="book-container">
+         <!-- Updated cover page to show "IPEC Barva" -->
+        <div class="page active" id="page-0">
+            <div class="text-center h-full flex flex-col justify-center items-center">
+                <div class="floating-icon" style="top: 10%; left: 10%;">🕊️</div>
+                <div class="floating-icon" style="top: 20%; right: 15%; animation-delay: -2s;">🌍</div>
+                <div class="floating-icon" style="bottom: 30%; left: 20%; animation-delay: -4s;">✨</div>
+                
+                 <!-- Added IPEC Barva as institution name -->
+                <div class="text-2xl font-semibold text-blue-600 mb-4 fade-in-up">
+                    IPEC Barva
+                </div>
+                
+                <h1 class="cover-title fade-in-up">
+                    Construyendo la Paz
+                </h1>
+                <div class="text-8xl mb-8 fade-in-up" style="animation-delay: 0.2s;">🕊️</div>
+                <p class="text-xl md:text-2xl text-gray-600 mb-8 max-w-2xl fade-in-up" style="animation-delay: 0.4s;">
+                    Un viaje interactivo hacia la comprensión de la paz como construcción activa de justicia social
+                </p>
+                <div class="text-lg text-gray-500 fade-in-up" style="animation-delay: 0.6s;">
+                    Día Internacional de la Paz • 21 de Septiembre
+                </div>
+            </div>
+            <div class="page-number">Portada</div>
+        </div>
+
+        <!-- Improved page titles and removed redundant headers -->
+        <div class="page" id="page-1">
+            <h2 class="page-title">
+                La Paz: Más Allá de la Ausencia de Guerra
+            </h2>
+            
+            <div class="quote-box">
+                La paz no es lo contrario de la guerra. La paz es lo contrario de la violencia.
+            </div>
+            
+            <p class="text-lg leading-relaxed text-gray-700 mb-6">
+                Cuando hablamos de paz, debemos expandir nuestra comprensión más allá de la simple ausencia de conflictos armados. 
+                La verdadera paz implica la <span class="highlight-text">construcción activa de una sociedad justa</span>, 
+                donde se eliminan todas las formas de violencia.
+            </p>
+            
+            <div class="interactive-element" onclick="showViolenceTypes()">
+                <h3 class="text-xl font-semibold mb-3 text-gray-800">💡 Descubre los tipos de violencia</h3>
+                <p class="text-gray-600">Haz clic para explorar las diferentes manifestaciones de la violencia en nuestra sociedad</p>
+            </div>
+            
+            <div class="page-number">1</div>
+        </div>
+
+        <div class="page" id="page-2">
+            <h2 class="page-title">
+                Comprendiendo la Violencia
+            </h2>
+            
+            <p class="text-lg text-gray-700 mb-8">
+                Para construir la paz, primero debemos entender las diferentes formas en que la violencia se manifiesta:
+            </p>
+            
+            <div class="violence-card violence-direct">
+                <div class="flex items-center mb-3">
+                    <span class="text-2xl mr-3">⚔️</span>
+                    <h3 class="text-xl font-semibold text-red-700">Violencia Directa</h3>
+                </div>
+                <p class="text-gray-700">
+                    Asesinatos, torturas, guerras, genocidios y todas las formas de agresión física directa que podemos ver y medir.
+                </p>
+            </div>
+            
+            <div class="violence-card violence-structural">
+                <div class="flex items-center mb-3">
+                    <span class="text-2xl mr-3">🏗️</span>
+                    <h3 class="text-xl font-semibold text-orange-700">Violencia Estructural</h3>
+                </div>
+                <p class="text-gray-700">
+                    Negación de necesidades básicas: desempleo, hambre, pobreza, falta de acceso a educación y vivienda digna.
+                </p>
+            </div>
+            
+            <div class="violence-card violence-cultural">
+                <div class="flex items-center mb-3">
+                    <span class="text-2xl mr-3">🧠</span>
+                    <h3 class="text-xl font-semibold text-purple-700">Violencia Cultural</h3>
+                </div>
+                <p class="text-gray-700">
+                    Fanatismos, fascismo, machismo, xenofobia, populismos y uso del lenguaje discriminatorio que legitima otras violencias.
+                </p>
+            </div>
+            
+            <div class="page-number">2</div>
+        </div>
+
+        <div class="page" id="page-3">
+            <h2 class="page-title">
+                Seguridad Humana Global
+            </h2>
+            
+            <div class="quote-box">
+                Vivimos en una "aldea global" interconectada e interdependiente
+            </div>
+            
+            <p class="text-lg leading-relaxed text-gray-700 mb-6">
+                Los problemas que enfrentamos son globales: crisis medioambientales, violencias de género, 
+                corrupción, pobreza y desigualdad. Sus causas y efectos están interconectados.
+            </p>
+            
+            <div class="interactive-element">
+                <h3 class="text-xl font-semibold mb-4 text-gray-800">🌍 Elementos de la Seguridad Humana</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="flex items-center space-x-3 p-3 bg-white rounded-lg">
+                        <span class="text-2xl">🏥</span>
+                        <span class="font-medium">Servicio sanitario de calidad</span>
+                    </div>
+                    <div class="flex items-center space-x-3 p-3 bg-white rounded-lg">
+                        <span class="text-2xl">🍽️</span>
+                        <span class="font-medium">Seguridad alimentaria</span>
+                    </div>
+                    <div class="flex items-center space-x-3 p-3 bg-white rounded-lg">
+                        <span class="text-2xl">💼</span>
+                        <span class="font-medium">Acceso a trabajo digno</span>
+                    </div>
+                    <div class="flex items-center space-x-3 p-3 bg-white rounded-lg">
+                        <span class="text-2xl">🎓</span>
+                        <span class="font-medium">Educación de calidad</span>
+                    </div>
+                </div>
+            </div>
+            
+            <p class="text-lg text-gray-700 mt-6">
+                La solución no pasa por medios violentos o militares, sino por 
+                <span class="highlight-text">estrategias diplomáticas, civiles, de cooperación y educación</span> 
+                para una ciudadanía global.
+            </p>
+            
+            <div class="page-number">3</div>
+        </div>
+
+        <div class="page" id="page-4">
+            <h2 class="page-title">
+                Si Queremos la Paz, Preparémonos para la Paz
+            </h2>
+            
+            <p class="text-lg leading-relaxed text-gray-700 mb-8">
+                Esto requiere un cambio radical en nuestro paradigma de defensa y seguridad. 
+                Debemos reconocer que es contradictorio seguir transmitiendo esquemas militaristas 
+                como solución a los problemas sociales.
+            </p>
+            
+            <div class="interactive-element">
+                <h3 class="text-xl font-semibold mb-4 text-gray-800">📊 Realidad de los Conflictos Actuales</h3>
+                <p class="text-gray-700 mb-4">
+                    Existen <strong>33 conflictos armados</strong> actualmente en el mundo. Muchos son conflictos 
+                    antiguos sin resolver: Afganistán, Irak, Libia, Somalia...
+                </p>
+                <p class="text-gray-700">
+                    Durante años se apostó por medios militares para conseguir la paz. 
+                    <span class="highlight-text">Ninguno ha presentado mejoras</span>, 
+                    por el contrario, se ha generado empeoramiento y perpetuación de la violencia.
+                </p>
+            </div>
+            
+            <div class="quote-box">
+                La paz no es ninguna utopía. La paz es una cuestión realista cuando somos capaces 
+                de identificar y revertir las estructuras que perpetúan la violencia.
+            </div>
+            
+            <div class="page-number">4</div>
+        </div>
+
+        <div class="page" id="page-5">
+            <h2 class="page-title">
+                Educación para la Paz
+            </h2>
+            
+            <p class="text-lg text-gray-700 mb-8">
+                Cuando hablamos de Seguridad Humana, hablamos de seguridad compartida, 
+                poniendo en el centro a los seres humanos y sus necesidades.
+            </p>
+            
+            <div class="grid md:grid-cols-2 gap-8">
+                <div class="bg-red-50 rounded-2xl p-6 border-l-4 border-red-400">
+                    <h3 class="text-2xl font-semibold mb-4 text-red-800 text-center">
+                        ❌ Educación Militarizada
+                    </h3>
+                    <ul class="space-y-3 text-gray-700">
+                        <li class="flex items-start space-x-3">
+                            <span class="text-red-500 mt-1">•</span>
+                            <span>Necesita de un enemigo</span>
+                        </li>
+                        <li class="flex items-start space-x-3">
+                            <span class="text-red-500 mt-1">•</span>
+                            <span>Normaliza la violencia</span>
+                        </li>
+                        <li class="flex items-start space-x-3">
+                            <span class="text-red-500 mt-1">•</span>
+                            <span>Educa para competir</span>
+                        </li>
+                        <li class="flex items-start space-x-3">
+                            <span class="text-red-500 mt-1">•</span>
+                            <span>Fomenta la superioridad</span>
+                        </li>
+                        <li class="flex items-start space-x-3">
+                            <span class="text-red-500 mt-1">•</span>
+                            <span>Genera miedo y paranoia</span>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div class="bg-green-50 rounded-2xl p-6 border-l-4 border-green-400">
+                    <h3 class="text-2xl font-semibold mb-4 text-green-800 text-center">
+                        ✅ Educación para la Paz
+                    </h3>
+                    <ul class="space-y-3 text-gray-700">
+                        <li class="flex items-start space-x-3">
+                            <span class="text-green-500 mt-1">•</span>
+                            <span>Fomenta el cooperativismo</span>
+                        </li>
+                        <li class="flex items-start space-x-3">
+                            <span class="text-green-500 mt-1">•</span>
+                            <span>Desarrolla la empatía</span>
+                        </li>
+                        <li class="flex items-start space-x-3">
+                            <span class="text-green-500 mt-1">•</span>
+                            <span>Promueve conciencia intercultural</span>
+                        </li>
+                        <li class="flex items-start space-x-3">
+                            <span class="text-green-500 mt-1">•</span>
+                            <span>Enseña a "hacer las paces"</span>
+                        </li>
+                        <li class="flex items-start space-x-3">
+                            <span class="text-green-500 mt-1">•</span>
+                            <span>Construye comunidad</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="page-number">5</div>
+        </div>
+
+        <div class="page" id="page-6">
+            <div class="text-center h-full flex flex-col justify-center">
+                <h2 class="page-title text-center">
+                    Construyendo Comunidad
+                </h2>
+                
+                <div class="text-6xl mb-8">🌍</div>
+                
+                <div class="quote-box text-center">
+                    Está en nuestras manos que los valores de la paz se erijan en la mente de nuestro alumnado 
+                    si en sus relaciones humanas aprenden a hacer las paces.
+                </div>
+                
+                <p class="text-xl text-gray-700 mb-8">
+                    La escuela es el lugar ideal para entendernos como una comunidad en la que 
+                    <span class="highlight-text">todas y todos somos interlocutores válidos</span> 
+                    para cuidarnos y construir una sociedad de paz.
+                </p>
+                
+                <div class="interactive-element">
+                    <h3 class="text-xl font-semibold mb-3 text-gray-800">🤝 Nuestro Compromiso</h3>
+                    <p class="text-gray-700">
+                        No estaremos en paz mientras haya una sola persona que no tenga sus necesidades 
+                        de supervivencia, bienestar, identidad y libertad satisfechas.
+                    </p>
+                </div>
+            </div>
+            
+            <div class="page-number">6</div>
+        </div>
+    </div>
+
+    <!-- Kept interactive navigation system -->
+    <div class="navigation">
+        <button class="nav-btn" id="prevBtn" onclick="previousPage()">‹</button>
+        <div class="chapter-indicator" id="chapterInfo">Portada</div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <button class="nav-btn" id="nextBtn" onclick="nextPage()">›</button>
+    </div>
+
+    <script>
+        let currentPage = 0;
+        const totalPages = 6;
+        const pageNames = ['Portada', 'Introducción', 'Tipos de Violencia', 'Seguridad Global', 'Preparación', 'Educación', 'Reflexión'];
+
+        function updatePage() {
+            // Hide all pages
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            
+            // Show current page
+            document.getElementById(`page-${currentPage}`).classList.add('active');
+            
+            // Update navigation
+            document.getElementById('prevBtn').disabled = currentPage === 0;
+            document.getElementById('nextBtn').disabled = currentPage === totalPages;
+            
+            // Update progress
+            const progress = (currentPage / totalPages) * 100;
+            document.getElementById('progressFill').style.width = `${progress}%`;
+            
+            // Update chapter info
+            document.getElementById('chapterInfo').textContent = pageNames[currentPage];
+        }
+
+        function nextPage() {
+            if (currentPage < totalPages) {
+                currentPage++;
+                updatePage();
+            }
+        }
+
+        function previousPage() {
+            if (currentPage > 0) {
+                currentPage--;
+                updatePage();
+            }
+        }
+
+        function showViolenceTypes() {
+            currentPage = 2;
+            updatePage();
+        }
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ') {
+                e.preventDefault();
+                nextPage();
+            } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                previousPage();
+            }
+        });
+
+        // Touch/swipe navigation
+        let startX = 0;
+        let endX = 0;
+
+        document.addEventListener('touchstart', (e) => {
+            startX = e.changedTouches[0].screenX;
+        });
+
+        document.addEventListener('touchend', (e) => {
+            endX = e.changedTouches[0].screenX;
+            handleSwipe();
+        });
+
+        function handleSwipe() {
+            const swipeThreshold = 50;
+            const diff = startX - endX;
+            
+            if (Math.abs(diff) > swipeThreshold) {
+                if (diff > 0) {
+                    nextPage(); // Swipe left - next page
+                } else {
+                    previousPage(); // Swipe right - previous page
+                }
+            }
+        }
+
+        // Initialize
+        updatePage();
+
+        // Add reading progress animation
+        document.querySelectorAll('.interactive-element').forEach(element => {
+            element.addEventListener('click', () => {
+                element.style.transform = 'scale(0.95)';
+                setTimeout(() => {
+                    element.style.transform = 'scale(1)';
+                }, 150);
+            });
+        });
+    </script>
+</body>
+</html>
